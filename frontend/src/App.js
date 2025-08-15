@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import Chart from 'react-apexcharts';
+import { ChartProvider, UniversalChart } from './charts';
+import ChartControls from './components/ChartControls';
 import './App.css';
 
-function App() {
+// Main app component that uses the chart system
+function StockTickerApp() {
   const [currentTicker, setCurrentTicker] = useState('');
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -44,76 +46,14 @@ function App() {
     fetchTickerData(currentTicker);
   };
 
-  const chartOptions = {
-    chart: {
-      type: 'candlestick',
-      height: 600,
-      toolbar: {
-        show: true,
-        tools: {
-          pan: true,
-          zoom: true,
-          reset: true
-        }
-      }
-    },
-    title: {
-      text: currentTicker ? `${currentTicker} Stock Price` : 'Enter a ticker symbol',
-      align: 'center',
-      style: {
-        fontSize: '20px',
-        fontWeight: 'bold'
-      }
-    },
-    xaxis: {
-      type: 'datetime',
-      labels: {
-        datetimeFormatter: {
-          year: 'yyyy',
-          month: 'MMM \'yy',
-          day: 'dd MMM',
-          hour: 'HH:mm'
-        }
-      }
-    },
-    yaxis: {
-      tooltip: {
-        enabled: true
-      },
-      labels: {
-        formatter: function (val) {
-          return '$' + val.toFixed(2);
-        }
-      }
-    },
-    tooltip: {
-      custom: function({seriesIndex, dataPointIndex, w}) {
-        const data = w.globals.seriesCandleO[seriesIndex][dataPointIndex];
-        if (!data) return '';
-        
-        const date = new Date(w.globals.seriesCandleX[seriesIndex][dataPointIndex]);
-        return `
-          <div style="padding: 10px;">
-            <strong>${date.toLocaleDateString()}</strong><br/>
-            Open: $${data.o?.toFixed(2) || 'N/A'}<br/>
-            High: $${data.h?.toFixed(2) || 'N/A'}<br/>
-            Low: $${data.l?.toFixed(2) || 'N/A'}<br/>
-            Close: $${data.c?.toFixed(2) || 'N/A'}
-          </div>
-        `;
-      }
-    }
-  };
-
-  const series = [{
-    name: currentTicker || 'Stock Price',
-    data: chartData
-  }];
+  // Chart configuration is now handled by the chart adapters
 
   return (
     <div className="App">
       <header className="App-header">
         <h1>Stock Ticker Chart</h1>
+        
+        <ChartControls />
         
         <form onSubmit={handleSubmit} className="ticker-form">
           <input
@@ -140,22 +80,23 @@ function App() {
         )}
 
         <div className="chart-container">
-          {chartData.length > 0 ? (
-            <Chart
-              options={chartOptions}
-              series={series}
-              type="candlestick"
-              height={600}
-              width="100%"
-            />
-          ) : !loading && (
-            <div className="placeholder">
-              <p>Enter a ticker symbol above to view the candlestick chart</p>
-            </div>
-          )}
+          <UniversalChart
+            data={chartData}
+            symbol={currentTicker}
+            loading={loading}
+          />
         </div>
       </header>
     </div>
+  );
+}
+
+// Wrap the app with ChartProvider for modular chart system
+function App() {
+  return (
+    <ChartProvider>
+      <StockTickerApp />
+    </ChartProvider>
   );
 }
 
